@@ -1,0 +1,14 @@
+# Settings for our tools live here so every machine (yours, GitHub's) behaves the same.
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]   # errors, pyflakes, warnings, imports, bugbear, upgrades
+ignore = ["E501"]                             # long HTML/CSS strings are fine
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["folder_organizer", "insta_resizer", "link_checker", "qr_maker", "uptime_monitor"]
