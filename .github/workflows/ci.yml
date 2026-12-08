@@ -1,0 +1,40 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CI = "Continuous Integration": every time code is pushed, a fresh computer on
+# GitHub's servers downloads it, installs it, and runs the checks. If anything
+# breaks, you see a red ✗ on the commit before it ever reaches users.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: CI                       # the name you see in the Actions tab
+
+on:                            # WHEN should this workflow run?
+  push:                        #   → on every push to any branch
+  pull_request:                #   → and on every pull request
+  workflow_dispatch:           #   → and when you click "Run workflow" by hand
+
+jobs:                          # a workflow is made of one or more jobs
+  test:
+    runs-on: ubuntu-latest     # the machine type: a fresh Linux VM, free for public repos
+
+    strategy:
+      fail-fast: false         # if 3.10 fails, still finish the other versions
+      matrix:                  # run this SAME job once per value below (4 jobs in parallel)
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:                     # steps run top to bottom; each is a shell command or an "action"
+      - name: Download the code
+        uses: actions/checkout@v4          # an action = reusable step someone published
+
+      - name: Install Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}   # ${{ }} reads a value
+          cache: pip                       # re-use downloaded packages → faster runs
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (style + common bugs)
+        run: ruff check .                  # settings come from pyproject.toml
+
+      - name: Run tests
+        run: pytest -v

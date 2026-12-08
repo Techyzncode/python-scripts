@@ -1,0 +1,64 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Uptime monitor + free hosting.
+# Every hour: run scripts/uptime_monitor.py, then publish the generated status
+# page to GitHub Pages → https://techyzncode.github.io/python-scripts/
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Uptime status page
+
+on:
+  schedule:
+    - cron: "7 * * * *"        # minute hour day month weekday → "at minute 7 of every hour" (UTC)
+  workflow_dispatch:           # manual "Run workflow" button
+  push:
+    branches: [main]
+    paths: ["scripts/uptime_monitor.py", "sites.json", ".github/workflows/uptime.yml"]
+
+# The default token can only read. Publishing to Pages needs these two extra rights.
+permissions:
+  contents: read
+  pages: write                 # allowed to upload a site
+  id-token: write              # proves to Pages that this upload really came from this repo
+
+# If a run is still going when the next one starts, don't run both at once.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Check the sites and build the page
+        # --previous-url downloads the last published data so history is kept,
+        # because every Actions run starts on a brand-new, empty machine.
+        run: >
+          python scripts/uptime_monitor.py
+          --sites sites.json
+          --out public
+          --previous-url https://techyzncode.github.io/python-scripts/status.json
+
+      - name: Package the public/ folder for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build               # wait for the build job to succeed first
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages       # shows a "deployments" link on the repo home page
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

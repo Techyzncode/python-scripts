@@ -1,0 +1,32 @@
+# Every Monday, look for broken links on techyzncode.com.
+# If one is found the script exits with code 1 → the run turns red →
+# GitHub emails the repo admins. A free broken-link alarm.
+
+name: Weekly link check
+
+on:
+  schedule:
+    - cron: "30 3 * * 1"       # 03:30 UTC every Monday (09:00 IST)
+  workflow_dispatch:
+    inputs:                    # the manual button can ask for a value
+      url:
+        description: "Page to check"
+        default: "https://techyzncode.com"
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check links
+        # Pass user input through an env variable, never paste ${{ }} straight into
+        # a shell command (that is how "script injection" attacks happen).
+        # `inputs.url || '...'` → the typed value, or the default when run on schedule.
+        env:
+          TARGET_URL: ${{ inputs.url || 'https://techyzncode.com' }}
+        run: python scripts/link_checker.py "$TARGET_URL"
